@@ -13,12 +13,12 @@ function m:update(dt)
 	end
 
 	for _, note in ipairs(self.song:buffer_notes(self.p1.timer, 2)) do
-		table.insert(self.p1.notes, note)
+		self.p1.notes[note] = note
 	end
 end
 
 function m:calculate_draw_angle(time)
-	return (time * 2) - (math.pi * 0.25)
+	return (time * 0.75) - (math.pi * 0.25)
 end
 
 function m:calculate_draw_circle(time)
@@ -34,7 +34,7 @@ function m:draw()
 	local width, height = lg.getDimensions()
 	lg.translate(width*0.5, height*0.5)
 
-	local _s_radius = 40
+	local _s_radius = 20
 	local l_radius = 0
 	local radiuses = {}
 
@@ -47,22 +47,22 @@ function m:draw()
 		lg.circle('line', 0, 0, l_radius)
 	end
 
+	for note, settings in pairs(self.p1.render_notes) do
+		local opacity = note.is_hold and 1 or (settings.appear_transition)
+		
+		local radius = radiuses[4 - note.track + 2] + 25
+		
+		lg.setColor(unpack(({{1, 0, 0, opacity}, {0, 1, 0, opacity}, {0, 1, 1, opacity}, {1, 1, 0, opacity}})[note.track]))
 
-	for _, note in ipairs(self.p1.notes) do
-		local radius = radiuses[note.track + 1] + 25
-
-		if note._clap then
-			lg.setColor(1, 0.2, 0.3)
-		else
-			lg.setColor(0.2, 0.1, 1)
-		end
+		local sin, cos = self:calculate_draw_circle(note.render_time)
+		lg.circle('fill', cos * radius, sin * radius, 10 * (note.is_hold and 1 or settings.appear_transition))
 
 		if note.is_hold then
-			lg.setLineWidth(15)
-			lg.arc('line', 'open', 0, 0, radius, self:calculate_draw_angle(note.render_time), self:calculate_draw_angle(note.release_time))
+			lg.setLineWidth(20)
+			lg.arc('line', 'open', 0, 0, radius, self:calculate_draw_angle(note.render_time), self:calculate_draw_angle(note.render_time + (note.release_time - note.render_time) * settings.appear_transition))
 			lg.setLineWidth(1)
-		else
-			local sin, cos = self:calculate_draw_circle(note.render_time)
+		
+			sin, cos = self:calculate_draw_circle(note.release_time)
 			lg.circle('fill', cos * radius, sin * radius, 10)
 		end
 	end

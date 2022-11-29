@@ -27,7 +27,9 @@ function base:new_note(track, time, release_time)
 		release_time = release_time;
 		track = track;
 		remove = false;
-		_clap = false; -- debug
+
+		holding = true;
+		not_holded_miss = false;
 	}
 
 	table.insert(self.preloaded_notes, n_note)
